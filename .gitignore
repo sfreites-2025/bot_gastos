@@ -1,0 +1,15 @@
+# Entorno virtual
+venv/
+.venv/
+
+# Variables de entorno y secretos
+.env
+
+# Base de datos local
+*.db
+*.sqlite3
+
+# Archivos temporales de Python y Windows
+__pycache__/
+*.py[cod]
+desktop.ini
