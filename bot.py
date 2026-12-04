@@ -68,7 +68,7 @@ async def manejar_mensaje(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 if __name__ == "__main__":
-    if not TOKEN or TOKEN == "PEGA_AQUI_TU_TOKEN":
+    if not TOKEN or TOKEN == "9270608645:AAGLeWaoXfp-S62TpYU9lyQmSu8a9-rCGQw":
         raise RuntimeError("Falta configurar TELEGRAM_BOT_TOKEN en el archivo .env")
 
     init_db()
