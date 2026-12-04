@@ -2,6 +2,7 @@ import os
 import re
 from dotenv import load_dotenv
 from telegram import Update
+from tasas import obtener_tasa, refrescar_todas_tasas
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 from db import (
     init_db,
@@ -142,16 +143,22 @@ async def tasa_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def tasas_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
-    actuales = get_tasas(user_id)
-    if not actuales:
+    tasas_dict, online = refrescar_todas_tasas(user_id)
+
+    if not tasas_dict:
         await update.message.reply_text(
-            "Aún no tienes tasas guardadas. Configura una con `/tasa bcv 45.50`.",
+            "No pude consultar las tasas en este momento y no hay tasas guardadas.\n"
+            "Puedes fijar una manualmente con `/tasa bcv 45.50`.",
             parse_mode="Markdown",
         )
         return
 
-    lineas = [f"• *{k.upper()}*: {v:.2f}" for k, v in actuales.items()]
-    await update.message.reply_text("💱 *Tasas configuradas*\n\n" + "\n".join(lineas), parse_mode="Markdown")
+    estado = "🌐 Actualizadas en línea" if online else "💾 Últimas guardadas (sin conexión)"
+    lineas = [f"• *{k.upper()}*: {v:.2f}" for k, v in tasas_dict.items()]
+    await update.message.reply_text(
+        f"💱 *Tasas de cambio* ({estado})\n\n" + "\n".join(lineas),
+        parse_mode="Markdown",
+    )
 
 
 async def ultimos_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -258,12 +265,12 @@ async def manejar_mensaje(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
 
-    tasas_guardadas = get_tasas(user_id)
     tasa_tipo = parsed["tasa_tipo"]
     tasa_valor = parsed["tasa_valor"]
+    origen_tasa = None
 
-    if parsed["moneda"] == "VES" and tasa_tipo and tasa_valor is None and tasa_tipo in tasas_guardadas:
-        tasa_valor = tasas_guardadas[tasa_tipo]
+    if parsed["moneda"] == "VES" and tasa_tipo and tasa_valor is None:
+        tasa_valor, origen_tasa = obtener_tasa(user_id, tasa_tipo)
 
     gasto_id = agregar_gasto(
         user_id=user_id,
